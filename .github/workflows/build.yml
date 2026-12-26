@@ -1,0 +1,21 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release --parallel 3
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Empaquetar
+        working-directory: build/Drowzy2KnobComp_artefacts/Release
+        run: cmake -E tar cf ${{ github.workspace }}/Drowzy-${{ runner.os }}.zip --format=zip .
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Drowzy-${{ runner.os }}
+          path: Drowzy-${{ runner.os }}.zip
